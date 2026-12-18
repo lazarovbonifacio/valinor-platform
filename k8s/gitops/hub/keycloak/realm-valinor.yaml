@@ -1,0 +1,182 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: keycloak-realm-valinor
+  namespace: keycloak
+  labels:
+    app.kubernetes.io/part-of: valinor
+    app.kubernetes.io/component: identity-access
+data:
+  realm-valinor.json: |
+    {
+      "realm": "valinor",
+      "enabled": true,
+      "displayName": "Valinor Platform",
+      "sslRequired": "external",
+      "registrationAllowed": false,
+      "loginWithEmailAllowed": true,
+      "duplicateEmailsAllowed": false,
+      "resetPasswordAllowed": true,
+      "editUsernameAllowed": false,
+      "bruteForceProtected": true,
+      "roles": {
+        "realm": [
+          {
+            "name": "default-roles-valinor",
+            "description": "Default realm roles",
+            "composite": false,
+            "clientRole": false
+          }
+        ],
+        "client": {
+          "argocd": [
+            {
+              "name": "role:readonly",
+              "description": "Argo CD read-only access",
+              "clientRole": true
+            }
+          ],
+          "grafana": [
+            {
+              "name": "Viewer",
+              "description": "Grafana read-only viewer access",
+              "clientRole": true
+            }
+          ],
+          "portal": [
+            {
+              "name": "user",
+              "description": "Valinor Portal standard developer user",
+              "clientRole": true
+            }
+          ]
+        }
+      },
+      "groups": [
+        {
+          "name": "demo-viewers",
+          "path": "/demo-viewers",
+          "clientRoles": {
+            "argocd": [
+              "role:readonly"
+            ],
+            "grafana": [
+              "Viewer"
+            ],
+            "portal": [
+              "user"
+            ]
+          }
+        }
+      ],
+      "clients": [
+        {
+          "clientId": "argocd",
+          "name": "Argo CD",
+          "enabled": true,
+          "publicClient": false,
+          "clientAuthenticatorType": "client-secret",
+          "secret": "${env.KEYCLOAK_ARGOCD_CLIENT_SECRET}",
+          "standardFlowEnabled": true,
+          "directAccessGrantsEnabled": false,
+          "fullScopeAllowed": false,
+          "redirectUris": [
+            "https://argocd.valinor.internal/auth/callback",
+            "http://localhost:8080/auth/callback"
+          ],
+          "webOrigins": [
+            "+"
+          ],
+          "protocolMappers": [
+            {
+              "name": "groups",
+              "protocol": "openid-connect",
+              "protocolMapper": "oidc-group-membership-mapper",
+              "consentRequired": false,
+              "config": {
+                "claim.name": "groups",
+                "full.path": "false",
+                "id.token.claim": "true",
+                "access.token.claim": "true",
+                "userinfo.token.claim": "true"
+              }
+            }
+          ]
+        },
+        {
+          "clientId": "grafana",
+          "name": "Grafana",
+          "enabled": true,
+          "publicClient": false,
+          "clientAuthenticatorType": "client-secret",
+          "secret": "${env.KEYCLOAK_GRAFANA_CLIENT_SECRET}",
+          "standardFlowEnabled": true,
+          "directAccessGrantsEnabled": false,
+          "fullScopeAllowed": false,
+          "redirectUris": [
+            "https://grafana.valinor.internal/login/generic_oauth",
+            "http://localhost:3000/login/generic_oauth"
+          ],
+          "webOrigins": [
+            "+"
+          ],
+          "protocolMappers": [
+            {
+              "name": "groups",
+              "protocol": "openid-connect",
+              "protocolMapper": "oidc-group-membership-mapper",
+              "consentRequired": false,
+              "config": {
+                "claim.name": "groups",
+                "full.path": "false",
+                "id.token.claim": "true",
+                "access.token.claim": "true",
+                "userinfo.token.claim": "true"
+              }
+            }
+          ]
+        },
+        {
+          "clientId": "portal",
+          "name": "Valinor Developer Portal",
+          "enabled": true,
+          "publicClient": false,
+          "standardFlowEnabled": true,
+          "directAccessGrantsEnabled": false,
+          "redirectUris": [
+            "https://portal.valinor.internal/auth/callback",
+            "http://localhost:7007/auth/callback"
+          ]
+        },
+        {
+          "clientId": "valinor-grant",
+          "name": "Valinor Grant Service",
+          "enabled": true,
+          "publicClient": false,
+          "clientAuthenticatorType": "client-secret",
+          "secret": "${env.KEYCLOAK_GRANT_CLIENT_SECRET}",
+          "standardFlowEnabled": false,
+          "implicitFlowEnabled": false,
+          "directAccessGrantsEnabled": false,
+          "serviceAccountsEnabled": true,
+          "fullScopeAllowed": false
+        }
+      ],
+      "users": [
+        {
+          "username": "service-account-valinor-grant",
+          "enabled": true,
+          "serviceAccountClientId": "valinor-grant",
+          "clientRoles": {
+            "realm-management": [
+              "manage-users",
+              "view-users",
+              "query-groups",
+              "query-users",
+              "view-groups",
+              "view-clients"
+            ]
+          }
+        }
+      ]
+    }

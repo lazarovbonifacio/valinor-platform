@@ -1,0 +1,9 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: bad-root-pod
+  namespace: default
+spec:
+  containers:
+    - name: app
+      image: busybox:1.36

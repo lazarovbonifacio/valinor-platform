@@ -1,0 +1,207 @@
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: pss-restricted
+  annotations:
+    policies.kyverno.io/title: Enforce Pod Security Standards Restricted
+    policies.kyverno.io/category: Pod Security Standards (Restricted)
+    policies.kyverno.io/severity: medium
+    policies.kyverno.io/subject: Pod
+    policies.kyverno.io/description: >-
+      Enforces Pod Security Standards Restricted: runAsNonRoot,
+      seccompProfile RuntimeDefault, allowPrivilegeEscalation false,
+      drop ALL capabilities, and readOnlyRootFilesystem true across workloads.
+spec:
+  # shortcut: Audit until a clean report, then promote to Enforce
+  validationFailureAction: Audit
+  background: true
+  rules:
+    - name: require-run-as-non-root
+      match:
+        any:
+          - resources:
+              kinds:
+                - Pod
+      exclude:
+        any:
+          - resources:
+              namespaces:
+                - kube-system
+                - argocd
+                - monitoring
+                - velero
+                - kyverno
+                - trivy-system
+                - valinor-system
+                - keycloak
+      validate:
+        message: "Running as root is disallowed. Pod or every container/initContainer must enforce runAsNonRoot: true and non-zero UID."
+        foreach:
+          - list: "request.object.spec.containers"
+            deny:
+              conditions:
+                any:
+                  - key: "{{ request.object.spec.securityContext.runAsUser == `0` }}"
+                    operator: Equals
+                    value: true
+                  - key: "{{ element.securityContext.runAsNonRoot == `false` }}"
+                    operator: Equals
+                    value: true
+                  - key: "{{ element.securityContext.runAsUser == `0` }}"
+                    operator: Equals
+                    value: true
+                  - key: "{{ request.object.spec.securityContext.runAsNonRoot != `true` && element.securityContext.runAsNonRoot != `true` }}"
+                    operator: Equals
+                    value: true
+          - list: "request.object.spec.initContainers"
+            deny:
+              conditions:
+                any:
+                  - key: "{{ request.object.spec.securityContext.runAsUser == `0` }}"
+                    operator: Equals
+                    value: true
+                  - key: "{{ element.securityContext.runAsNonRoot == `false` }}"
+                    operator: Equals
+                    value: true
+                  - key: "{{ element.securityContext.runAsUser == `0` }}"
+                    operator: Equals
+                    value: true
+                  - key: "{{ request.object.spec.securityContext.runAsNonRoot != `true` && element.securityContext.runAsNonRoot != `true` }}"
+                    operator: Equals
+                    value: true
+
+    - name: require-seccomp-profile
+      match:
+        any:
+          - resources:
+              kinds:
+                - Pod
+      exclude:
+        any:
+          - resources:
+              namespaces:
+                - kube-system
+                - argocd
+                - monitoring
+                - velero
+                - kyverno
+                - trivy-system
+                - valinor-system
+                - keycloak
+      validate:
+        message: "A seccompProfile of type RuntimeDefault or Localhost is required in pod securityContext and must not be overridden to another type in containers or initContainers."
+        foreach:
+          - list: "request.object.spec.containers"
+            deny:
+              conditions:
+                any:
+                  - key: "{{ request.object.spec.securityContext.seccompProfile.type != 'RuntimeDefault' && request.object.spec.securityContext.seccompProfile.type != 'Localhost' }}"
+                    operator: Equals
+                    value: true
+                  - key: "{{ element.securityContext.seccompProfile != `null` && element.securityContext.seccompProfile.type != 'RuntimeDefault' && element.securityContext.seccompProfile.type != 'Localhost' }}"
+                    operator: Equals
+                    value: true
+          - list: "request.object.spec.initContainers"
+            deny:
+              conditions:
+                any:
+                  - key: "{{ request.object.spec.securityContext.seccompProfile.type != 'RuntimeDefault' && request.object.spec.securityContext.seccompProfile.type != 'Localhost' }}"
+                    operator: Equals
+                    value: true
+                  - key: "{{ element.securityContext.seccompProfile != `null` && element.securityContext.seccompProfile.type != 'RuntimeDefault' && element.securityContext.seccompProfile.type != 'Localhost' }}"
+                    operator: Equals
+                    value: true
+
+    - name: require-allow-privilege-escalation
+      match:
+        any:
+          - resources:
+              kinds:
+                - Pod
+      exclude:
+        any:
+          - resources:
+              namespaces:
+                - kube-system
+                - argocd
+                - monitoring
+                - velero
+                - kyverno
+                - trivy-system
+                - valinor-system
+                - keycloak
+      validate:
+        message: "Privilege escalation is disallowed. allowPrivilegeEscalation must be false."
+        foreach:
+          - list: "request.object.spec.containers"
+            pattern:
+              securityContext:
+                allowPrivilegeEscalation: false
+          - list: "request.object.spec.initContainers"
+            pattern:
+              securityContext:
+                allowPrivilegeEscalation: false
+
+    - name: require-drop-all-capabilities
+      match:
+        any:
+          - resources:
+              kinds:
+                - Pod
+      exclude:
+        any:
+          - resources:
+              namespaces:
+                - kube-system
+                - argocd
+                - monitoring
+                - velero
+                - kyverno
+                - trivy-system
+                - valinor-system
+                - keycloak
+      validate:
+        message: "Containers must drop ALL capabilities."
+        foreach:
+          - list: "request.object.spec.containers"
+            pattern:
+              securityContext:
+                capabilities:
+                  drop:
+                    - ALL
+          - list: "request.object.spec.initContainers"
+            pattern:
+              securityContext:
+                capabilities:
+                  drop:
+                    - ALL
+
+    - name: require-read-only-rootfs
+      match:
+        any:
+          - resources:
+              kinds:
+                - Pod
+      exclude:
+        any:
+          - resources:
+              namespaces:
+                - kube-system
+                - argocd
+                - monitoring
+                - velero
+                - kyverno
+                - trivy-system
+                - valinor-system
+                - keycloak
+      validate:
+        message: "Containers must use a read-only root filesystem."
+        foreach:
+          - list: "request.object.spec.containers"
+            pattern:
+              securityContext:
+                readOnlyRootFilesystem: true
+          - list: "request.object.spec.initContainers"
+            pattern:
+              securityContext:
+                readOnlyRootFilesystem: true

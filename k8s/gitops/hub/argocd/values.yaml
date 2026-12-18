@@ -1,0 +1,65 @@
+# Argo CD Helm chart values (argo/argo-cd)
+# Adheres to PSS Restricted, Keycloak OIDC SSO, and sync-wave health gating.
+
+nameOverride: argocd
+fullnameOverride: ""
+
+crds:
+  install: true
+  keep: true
+
+global:
+  securityContext:
+    runAsNonRoot: true
+    seccompProfile:
+      type: RuntimeDefault
+
+dex:
+  enabled: false
+
+notifications:
+  enabled: false
+
+configs:
+  cm:
+    create: true
+    url: http://localhost:8080
+    statusbadge.enabled: "true"
+    users.anonymous.enabled: "false"
+    oidc.config: |
+      name: Keycloak
+      issuer: http://valinor-keycloak.keycloak.svc:8080/realms/valinor
+      clientID: argocd
+      clientSecret: $argocd-oidc:clientSecret
+      requestedScopes:
+        - openid
+        - profile
+        - email
+    resource.customizations.health.argoproj.io_Application: |
+      hs = {}
+      hs.status = "Progressing"
+      hs.message = ""
+      if obj.status ~= nil then
+        if obj.status.health ~= nil then
+          hs.status = obj.status.health.status
+          if obj.status.health.message ~= nil then
+            hs.message = obj.status.health.message
+          end
+        end
+      end
+      return hs
+
+  params:
+    create: true
+    server.insecure: "true"
+
+  rbac:
+    create: true
+    policy.default: role:readonly
+    policy.csv: |
+      g, demo-viewers, role:readonly
+    scopes: "[groups, email]"
+
+  secret:
+    # Managed imperatively by scripts/bootstrap-hub.sh (no plaintext secrets in Git)
+    createSecret: false

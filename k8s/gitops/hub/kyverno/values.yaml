@@ -1,0 +1,37 @@
+# Minimal Kyverno values for Valinor Hub:
+# - Modest single-replica footprint for local environments
+# - Explicit PSS Restricted podSecurityContext (chart 3.3.x containers default to UID/GID 65534, readOnlyRootFilesystem, drop ALL)
+admissionController:
+  replicas: 1
+  podSecurityContext:
+    runAsNonRoot: true
+    seccompProfile:
+      type: RuntimeDefault
+
+backgroundController:
+  replicas: 1
+  podSecurityContext:
+    runAsNonRoot: true
+    seccompProfile:
+      type: RuntimeDefault
+
+cleanupController:
+  replicas: 1
+  podSecurityContext:
+    runAsNonRoot: true
+    seccompProfile:
+      type: RuntimeDefault
+
+reportsController:
+  replicas: 1
+  podSecurityContext:
+    runAsNonRoot: true
+    seccompProfile:
+      type: RuntimeDefault
+
+# Disable post-upgrade/pre-delete hooks that reference removed docker.io/bitnami/kubectl:1.30.2 image
+policyReportsCleanup:
+  enabled: false
+
+webhooksCleanup:
+  enabled: false

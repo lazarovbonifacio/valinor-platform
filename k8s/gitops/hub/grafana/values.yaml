@@ -1,0 +1,68 @@
+# Grafana values adhering to PSS Restricted and Keycloak OIDC authentication
+replicas: 1
+
+securityContext:
+  runAsNonRoot: true
+  runAsUser: 472
+  runAsGroup: 472
+  fsGroup: 472
+  seccompProfile:
+    type: RuntimeDefault
+
+containerSecurityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop:
+      - ALL
+
+persistence:
+  enabled: true
+  size: 5Gi
+
+datasources:
+  datasources.yaml:
+    apiVersion: 1
+    datasources:
+      - name: Prometheus
+        type: prometheus
+        access: proxy
+        url: http://valinor-prometheus-stack-kube-prom-prometheus.monitoring.svc:9090
+        isDefault: true
+        jsonData:
+          timeInterval: 15s
+      - name: Loki
+        type: loki
+        access: proxy
+        url: http://valinor-loki.monitoring.svc:3100
+        jsonData:
+          maxLines: 1000
+
+envValueFrom:
+  GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET:
+    secretKeyRef:
+      name: grafana-oidc
+      key: client-secret
+
+grafana.ini:
+  server:
+    domain: localhost
+    root_url: "%(protocol)s://%(domain)s:%(http_port)s/"
+    serve_from_sub_path: false
+  users:
+    auto_assign_org: true
+    auto_assign_org_role: Viewer
+  auth:
+    disable_login_form: false
+  auth.generic_oauth:
+    enabled: true
+    name: Keycloak-Valinor
+    allow_sign_up: true
+    client_id: grafana
+    client_secret: $__env{GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET}
+    scopes: openid email profile roles
+    auth_url: http://valinor-keycloak.keycloak.svc:8080/realms/valinor/protocol/openid-connect/auth
+    token_url: http://valinor-keycloak.keycloak.svc:8080/realms/valinor/protocol/openid-connect/token
+    api_url: http://valinor-keycloak.keycloak.svc:8080/realms/valinor/protocol/openid-connect/userinfo
+    role_attribute_path: "contains(groups[*], 'demo-viewers') && 'Viewer' || 'Viewer'"
+    allow_assign_grafana_admin: false

@@ -1,0 +1,21 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: valinor-platform
+  namespace: monitoring
+  labels:
+    app.kubernetes.io/part-of: valinor
+    app.kubernetes.io/component: observability-rules
+    release: valinor-prometheus-stack
+spec:
+  groups:
+    - name: valinor-reaper
+      rules:
+        - alert: ReaperNotRunning
+          expr: time() - kube_cronjob_status_last_successful_time{cronjob="valinor-reaper"} > 900
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Valinor FinOps Reaper CronJob has not succeeded recently"
+            description: "CronJob valinor-reaper has not recorded a successful run in over 15 minutes; ephemeral environments may exceed their 60-minute TTL."

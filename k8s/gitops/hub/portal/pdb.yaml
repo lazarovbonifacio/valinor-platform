@@ -1,0 +1,14 @@
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: valinor-portal
+  namespace: portal
+  labels:
+    app.kubernetes.io/name: valinor-portal
+    app.kubernetes.io/part-of: valinor
+    app.kubernetes.io/component: portal
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: valinor-portal

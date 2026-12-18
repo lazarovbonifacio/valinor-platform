@@ -1,0 +1,16 @@
+title = "Valinor Platform Gitleaks Configuration"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Allowlist non-secret placeholder files and local cache/test directories"
+paths = [
+  '''^\.gitleaks\.toml$''',
+  '''\.gitkeep$''',
+  '''^infra/test/floci/persistence/''',
+]
+regexes = [
+  '''avaliador@empresa\.com''',
+  '''example\.com''',
+]

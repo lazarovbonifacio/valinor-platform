@@ -1,0 +1,30 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: valinor-hub-root
+  namespace: argocd
+  labels:
+    app.kubernetes.io/part-of: valinor
+    app.kubernetes.io/component: gitops-root
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  # shortcut: bootstrap root-app fica em default para evitar deadlock ao criar AppProject hub/spokes; aplicar appproject-*.yaml antes do root-app para migrar para hub
+  project: default
+  source:
+    repoURL: https://github.com/valinor-platform/valinor.git
+    # shortcut: HEAD usado no perfil local; usar overlay k8s/gitops/bootstrap/overlays/prod com tag pinada em producao
+    targetRevision: HEAD
+    path: k8s/gitops/hub
+    directory:
+      recurse: true
+      include: '*/application.yaml'
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

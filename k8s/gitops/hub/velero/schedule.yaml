@@ -1,0 +1,20 @@
+apiVersion: velero.io/v1
+kind: Schedule
+metadata:
+  name: hub-daily-backup
+  namespace: velero
+  labels:
+    app.kubernetes.io/part-of: valinor
+    app.kubernetes.io/component: disaster-recovery
+spec:
+  schedule: "0 2 * * *"
+  template:
+    ttl: 720h0m0s
+    storageLocation: default
+    includedNamespaces:
+      - keycloak
+      - monitoring
+      - argocd
+      - valinor-identity
+      - portal
+    snapshotVolumes: true

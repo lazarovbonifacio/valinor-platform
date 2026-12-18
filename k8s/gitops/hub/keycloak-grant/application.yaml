@@ -1,0 +1,29 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: valinor-keycloak-grant
+  namespace: argocd
+  labels:
+    app.kubernetes.io/part-of: valinor
+    app.kubernetes.io/component: identity-access
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: hub
+  source:
+    repoURL: https://github.com/valinor-platform/valinor.git
+    targetRevision: HEAD
+    path: k8s/gitops/hub/keycloak-grant
+    directory:
+      exclude: application.yaml
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: valinor-identity
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

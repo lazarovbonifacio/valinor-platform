@@ -1,0 +1,89 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: valinor-keycloak-grant
+  namespace: valinor-identity
+  labels:
+    app.kubernetes.io/name: valinor-keycloak-grant
+    app.kubernetes.io/instance: valinor-keycloak-grant
+    app.kubernetes.io/component: identity-access
+    app.kubernetes.io/part-of: valinor
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: valinor-keycloak-grant
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: valinor-keycloak-grant
+        app.kubernetes.io/instance: valinor-keycloak-grant
+        app.kubernetes.io/component: identity-access
+        app.kubernetes.io/part-of: valinor
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: keycloak-grant
+          image: valinor-keycloak-grant:local
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+            runAsGroup: 10001
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          ports:
+            - name: http
+              containerPort: 8080
+              protocol: TCP
+          env:
+            - name: KEYCLOAK_URL
+              value: "http://valinor-keycloak.keycloak.svc:8080"
+            - name: KEYCLOAK_REALM
+              value: "valinor"
+            - name: KEYCLOAK_GRANT_CLIENT_ID
+              value: "valinor-grant"
+            - name: KEYCLOAK_GRANT_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: valinor-grant-client
+                  key: client-secret
+            - name: PYTHONDONTWRITEBYTECODE
+              value: "1"
+            - name: PYTHONUNBUFFERED
+              value: "1"
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 200m
+              memory: 128Mi
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}

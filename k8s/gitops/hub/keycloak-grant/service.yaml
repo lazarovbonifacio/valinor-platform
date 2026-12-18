@@ -1,0 +1,19 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: valinor-keycloak-grant
+  namespace: valinor-identity
+  labels:
+    app.kubernetes.io/name: valinor-keycloak-grant
+    app.kubernetes.io/instance: valinor-keycloak-grant
+    app.kubernetes.io/component: identity-access
+    app.kubernetes.io/part-of: valinor
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: valinor-keycloak-grant
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+      protocol: TCP

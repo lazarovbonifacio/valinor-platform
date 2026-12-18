@@ -1,0 +1,31 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: trivy-operator-values
+  namespace: valinor-apps
+  labels:
+    app.kubernetes.io/part-of: valinor
+    app.kubernetes.io/component: security-compliance
+data:
+  values.yaml: |
+    # Trivy Operator baseline values adhering to PSS Restricted
+    podSecurityContext:
+      runAsNonRoot: true
+      runAsUser: 10001
+      runAsGroup: 10001
+      fsGroup: 10001
+      seccompProfile:
+        type: RuntimeDefault
+    securityContext:
+      allowPrivilegeEscalation: false
+      readOnlyRootFilesystem: true
+      capabilities:
+        drop:
+          - ALL
+    trivy:
+      mode: Standalone
+      ignoreUnfixed: true
+    operator:
+      scanJobsConcurrentLimit: 2
+      vulnerabilityScannerScanOnlyCurrentRevisions: true
+      builtInTrivyServer: false

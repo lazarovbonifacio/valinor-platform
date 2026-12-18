@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Valinor Platform Architecture</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&family=Noto+Serif:ital@0;1&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    /* ── Tokens (default light skin) ───────────────────────────── */
+    :root {
+      --color-paper:       #f5f5f5;
+      --color-paper-2:     #ececec;
+      --color-ink:         #2d3142;
+      --color-muted:       #4f5d75;
+      --color-soft:        #5a6580;
+      --color-rule:        rgba(45,49,66,0.12);
+      --color-rule-solid:  #bfc0c0;
+      --color-accent:      #bf4520;
+      --color-accent-tint: rgba(191,69,32,0.08);
+      --color-link:        #2e5aa8;
+      --font-sans:   'Geist', system-ui, sans-serif;
+      --font-serif:  'Instrument Serif', 'Noto Serif', 'Times New Roman', serif;
+      --font-mono:   'Geist Mono', ui-monospace, Menlo, monospace;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      min-height: 100vh;
+      padding: 3rem 2rem;
+      color: var(--color-ink);
+    }
+
+    .container { max-width: 1040px; margin: 0 auto; }
+
+    /* ── Header ─────────────────────────────────────────────────── */
+    .header { margin-bottom: 2rem; }
+
+    .header-eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+      margin-bottom: 0.75rem;
+    }
+
+    h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.75rem, 3vw + 1rem, 2.5rem);
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+      color: var(--color-ink);
+      margin-bottom: 0.5rem;
+    }
+
+    .subtitle {
+      font-family: var(--font-sans);
+      font-size: 1rem;
+      line-height: 1.55;
+      color: var(--color-muted);
+      max-width: 60ch;
+    }
+
+    /* ── Diagram container ──────────────────────────────────────── */
+    .diagram-container {
+      width: 100%;
+      background: transparent;
+      border: none;
+      padding: 0;
+      overflow-x: auto;
+    }
+
+    svg { width: 100%; min-width: 960px; display: block; }
+
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+
+    /* ── Summary cards (varied column widths, no box-shadow) ────── */
+    .cards {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr 0.85fr;
+      gap: 1rem;
+      margin-top: 1.75rem;
+    }
+
+    @media (max-width: 780px) {
+      .cards { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: #ffffff;
+      border-radius: 6px;
+      border: 1px solid var(--color-rule);
+      padding: 1.25rem;
+    }
+
+    .card-eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.62rem;
+      font-weight: 500;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--color-soft);
+      margin-bottom: 0.5rem;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      margin-bottom: 0.875rem;
+      padding-bottom: 0.75rem;
+      border-bottom: 1px solid rgba(45,49,66,0.08);
+    }
+
+    .card-dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .card-dot.ink    { background: var(--color-ink); }
+    .card-dot.muted  { background: var(--color-muted); }
+    .card-dot.coral  { background: var(--color-accent); }
+    .card-dot.link   { background: var(--color-link); }
+    .card-dot.soft   { background: var(--color-soft); }
+
+    .card h3 {
+      font-family: var(--font-sans);
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--color-ink);
+      letter-spacing: -0.005em;
+    }
+
+    .card ul {
+      list-style: none;
+      color: var(--color-muted);
+      font-size: 0.8125rem;
+      line-height: 1.55;
+    }
+
+    .card li {
+      margin-bottom: 0.35rem;
+      padding-left: 0.875rem;
+      position: relative;
+    }
+
+    .card li::before {
+      content: '—';
+      position: absolute;
+      left: 0;
+      color: rgba(45,49,66,0.28);
+      font-size: 0.75rem;
+    }
+
+    /* ── Footer ─────────────────────────────────────────────────── */
+    .footer {
+      margin-top: 2rem;
+      padding-top: 1.25rem;
+      border-top: 1px solid rgba(45,49,66,0.10);
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      letter-spacing: 0.06em;
+      color: var(--color-soft);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+
+    <!-- Header -->
+    <div class="header">
+      <p class="header-eyebrow">Architecture · Platform Valinor</p>
+      <h1>Valinor Internal Developer Platform</h1>
+      <p class="subtitle">Hub-and-Spoke GitOps control plane delivering self-service ephemeral Kubernetes environments with OIDC federation, PSS Restricted guardrails, and strict 60-minute FinOps TTL enforcement.</p>
+    </div>
+
+    <!-- Main Diagram -->
+    <div class="diagram-container">
+      <svg viewBox="0 0 960 600" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="valinor-architecture-title valinor-architecture-desc">
+        <title id="valinor-architecture-title">Valinor Platform Architecture</title>
+        <desc id="valinor-architecture-desc">Hub-and-Spoke Internal Developer Platform showing self-service provisioning from Valinor Portal through GitOps and Argo CD to ephemeral Kubernetes spokes with OIDC federation and 60-minute FinOps TTL enforcement.</desc>
+        <defs>
+          <!-- Arrow: muted (internal / passive) -->
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/>
+          </marker>
+          <!-- Arrow: accent (headline GitOps provisioning path) -->
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="#bf4520"/>
+          </marker>
+          <!-- Arrow: link (HTTP / OIDC calls) -->
+          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/>
+          </marker>
+        </defs>
+
+        <!-- Background -->
+        <rect width="100%" height="100%" fill="#f5f5f5"/>
+
+        <!-- =================================================================
+             1. ZONES (drawn first, behind arrows and boxes)
+             ================================================================= -->
+
+        <!-- Zone 1: Entry & GitOps -->
+        <rect x="40" y="32" width="184" height="480" rx="8"
+              fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+        <rect x="56" y="36" width="112" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="112" y="45" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace"
+              text-anchor="middle" letter-spacing="0.14em">ENTRY &amp; GITOPS</text>
+
+        <!-- Zone 2: Hub Cluster · Control Plane -->
+        <rect x="264" y="32" width="416" height="480" rx="8"
+              fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+        <rect x="280" y="36" width="192" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="376" y="45" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace"
+              text-anchor="middle" letter-spacing="0.14em">HUB CLUSTER · CONTROL PLANE</text>
+
+        <!-- Zone 3: Spokes & Foundation -->
+        <rect x="720" y="32" width="200" height="480" rx="8"
+              fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+        <rect x="736" y="36" width="144" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="808" y="45" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace"
+              text-anchor="middle" letter-spacing="0.14em">SPOKES &amp; FOUNDATION</text>
+
+        <!-- =================================================================
+             2. CONNECTORS (drawn before boxes so lines sit behind nodes)
+             ================================================================= -->
+
+        <!-- 1. Developer -> Valinor Portal (HTTPS) -->
+        <line x1="208" y1="124" x2="288" y2="124" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+        <rect x="228" y="104" width="40" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="248" y="113" fill="#2e5aa8" font-size="8" font-family="'Geist Mono', ui-monospace, monospace"
+              text-anchor="middle" letter-spacing="0.06em">HTTPS</text>
+
+        <!-- 2. Valinor Portal -> Keycloak & Grant (GRANT) -->
+        <line x1="440" y1="124" x2="504" y2="124" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+        <rect x="454" y="104" width="36" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="472" y="113" fill="#2e5aa8" font-size="8" font-family="'Geist Mono', ui-monospace, monospace"
+              text-anchor="middle" letter-spacing="0.06em">GRANT</text>
+
+        <!-- 3. Valinor Portal -> GitOps Repo (COMMIT JSON, headline coral path) -->
+        <path d="M 364,160 V 196 Q 364,204 356,204 H 140 Q 132,204 132,212 V 248"
+              fill="none" stroke="#bf4520" stroke-width="1.2" marker-end="url(#arrow-accent)"/>
+        <rect x="214" y="184" width="68" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="248" y="193" fill="#bf4520" font-size="8" font-family="'Geist Mono', ui-monospace, monospace"
+              text-anchor="middle" letter-spacing="0.06em">COMMIT JSON</text>
+
+        <!-- 4. GitOps Repo -> Argo CD (GITOPS SYNC, headline coral path) -->
+        <line x1="208" y1="284" x2="396" y2="284" stroke="#bf4520" stroke-width="1.2" marker-end="url(#arrow-accent)"/>
+        <rect x="268" y="264" width="68" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="302" y="273" fill="#bf4520" font-size="8" font-family="'Geist Mono', ui-monospace, monospace"
+              text-anchor="middle" letter-spacing="0.06em">GITOPS SYNC</text>
+
+        <!-- 5. Argo CD -> Ephemeral Spokes (RECONCILE, headline coral path) -->
+        <line x1="548" y1="284" x2="736" y2="284" stroke="#bf4520" stroke-width="1.2" marker-end="url(#arrow-accent)"/>
+        <rect x="630" y="264" width="60" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="660" y="273" fill="#bf4520" font-size="8" font-family="'Geist Mono', ui-monospace, monospace"
+              text-anchor="middle" letter-spacing="0.06em">RECONCILE</text>
+
+        <!-- 6. Argo CD -> Observability & Policy (WAVES -2..0) -->
+        <path d="M 436,320 V 356 Q 436,364 428,364 H 378 Q 370,364 370,372 V 408"
+              fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <rect x="304" y="380" width="58" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="333" y="389" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, monospace"
+              text-anchor="middle" letter-spacing="0.06em">HUB STACK</text>
+
+        <!-- 7. FinOps Reaper -> Keycloak & Grant (REVOKE, dashed with vertical hop over y=284) -->
+        <path d="M 576,408 V 292 a 8,8 0 0,0 0,-16 V 160"
+              fill="none" stroke="#4f5d75" stroke-width="1" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+        <rect x="586" y="200" width="44" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="608" y="209" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, monospace"
+              text-anchor="middle" letter-spacing="0.06em">REVOKE</text>
+
+        <!-- 8. FinOps Reaper -> Ephemeral Spokes (TTL >60M, dashed) -->
+        <path d="M 624,408 V 372 Q 624,364 632,364 H 784 Q 792,364 792,356 V 320"
+              fill="none" stroke="#4f5d75" stroke-width="1" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+        <rect x="676" y="344" width="56" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="704" y="353" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, monospace"
+              text-anchor="middle" letter-spacing="0.06em">TTL &gt;60M</text>
+
+        <!-- 9. FinOps Reaper -> Observability & Policy (AUDIT, dashed) -->
+        <line x1="496" y1="444" x2="452" y2="444" stroke="#4f5d75" stroke-width="1" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+        <rect x="456" y="424" width="36" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="474" y="433" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, monospace"
+              text-anchor="middle" letter-spacing="0.06em">AUDIT</text>
+
+        <!-- 10. Multi-Cloud IaC -> Ephemeral Spokes (INFRA, dashed) -->
+        <line x1="848" y1="408" x2="848" y2="320" stroke="#4f5d75" stroke-width="1" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+        <rect x="856" y="358" width="38" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="875" y="367" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, monospace"
+              text-anchor="middle" letter-spacing="0.06em">INFRA</text>
+
+        <!-- =================================================================
+             3. COMPONENT NODES (opaque paper mask rect first, then styled box)
+             ================================================================= -->
+
+        <!-- Node 1: Developer (input) -->
+        <rect x="56" y="88" width="152" height="72" rx="6" fill="#f5f5f5"/>
+        <rect x="56" y="88" width="152" height="72" rx="6" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/>
+        <rect x="64" y="94" width="32" height="12" rx="2" fill="transparent" stroke="rgba(90,101,128,0.40)" stroke-width="0.8"/>
+        <text x="80" y="103" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace"
+              text-anchor="middle" letter-spacing="0.08em">USER</text>
+        <text x="132" y="128" fill="#2d3142" font-size="12" font-weight="600"
+              font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Developer</text>
+        <text x="132" y="144" fill="#4f5d75" font-size="9"
+              font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">portal · OIDC</text>
+
+        <!-- Node 2: GitOps Repo (store) -->
+        <rect x="56" y="248" width="152" height="72" rx="6" fill="#f5f5f5"/>
+        <rect x="56" y="248" width="152" height="72" rx="6" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
+        <rect x="64" y="254" width="28" height="12" rx="2" fill="transparent" stroke="rgba(79,93,117,0.40)" stroke-width="0.8"/>
+        <text x="78" y="263" fill="#4f5d75" font-size="7" font-family="'Geist Mono', ui-monospace, monospace"
+              text-anchor="middle" letter-spacing="0.08em">GIT</text>
+        <text x="132" y="288" fill="#2d3142" font-size="12" font-weight="600"
+              font-family="'Geist', system-ui, sans-serif" text-anchor="middle">GitOps Repo</text>
+        <text x="132" y="304" fill="#4f5d75" font-size="9"
+              font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">GitHub / Gitea</text>
+
+        <!-- Node 3: Valinor Portal (focal #1) -->
+        <rect x="288" y="88" width="152" height="72" rx="6" fill="#f5f5f5"/>
+        <rect x="288" y="88" width="152" height="72" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1.2"/>
+        <rect x="296" y="94" width="44" height="12" rx="2" fill="transparent" stroke="rgba(191,69,32,0.45)" stroke-width="0.8"/>
+        <text x="318" y="103" fill="#bf4520" font-size="7" font-family="'Geist Mono', ui-monospace, monospace"
+              text-anchor="middle" letter-spacing="0.08em">PORTAL</text>
+        <text x="364" y="128" fill="#2d3142" font-size="12" font-weight="600"
+              font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Valinor Portal</text>
+        <text x="364" y="144" fill="#4f5d75" font-size="9"
+              font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">Go stdlib :7007</text>
+
+        <!-- Node 4: Keycloak & Grant (security) -->
+        <rect x="504" y="88" width="152" height="72" rx="6" fill="#f5f5f5"/>
+        <rect x="504" y="88" width="152" height="72" rx="6" fill="rgba(191,69,32,0.05)" stroke="rgba(191,69,32,0.50)" stroke-width="1" stroke-dasharray="4,4"/>
+        <rect x="512" y="94" width="28" height="12" rx="2" fill="transparent" stroke="rgba(191,69,32,0.45)" stroke-width="0.8"/>
+        <text x="526" y="103" fill="#bf4520" font-size="7" font-family="'Geist Mono', ui-monospace, monospace"
+              text-anchor="middle" letter-spacing="0.08em">IAM</text>
+        <text x="580" y="128" fill="#2d3142" font-size="12" font-weight="600"
+              font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Keycloak &amp; Grant</text>
+        <text x="580" y="144" fill="#4f5d75" font-size="9"
+              font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">OIDC · demo-viewers</text>
+
+        <!-- Node 5: Argo CD (focal #2) -->
+        <rect x="396" y="248" width="152" height="72" rx="6" fill="#f5f5f5"/>
+        <rect x="396" y="248" width="152" height="72" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1.2"/>
+        <rect x="404" y="254" width="44" height="12" rx="2" fill="transparent" stroke="rgba(191,69,32,0.45)" stroke-width="0.8"/>
+        <text x="426" y="263" fill="#bf4520" font-size="7" font-family="'Geist Mono', ui-monospace, monospace"
+              text-anchor="middle" letter-spacing="0.08em">GITOPS</text>
+        <text x="472" y="288" fill="#2d3142" font-size="12" font-weight="600"
+              font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Argo CD</text>
+        <text x="472" y="304" fill="#4f5d75" font-size="9"
+              font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">ApplicationSet</text>
+
+        <!-- Node 6: Observability & Policy (optional/platform) -->
+        <rect x="288" y="408" width="164" height="72" rx="6" fill="#f5f5f5"/>
+        <rect x="288" y="408" width="164" height="72" rx="6" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.20)" stroke-width="1" stroke-dasharray="4,3"/>
+        <rect x="296" y="414" width="56" height="12" rx="2" fill="transparent" stroke="rgba(79,93,117,0.40)" stroke-width="0.8"/>
+        <text x="324" y="423" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace"
+              text-anchor="middle" letter-spacing="0.08em">PLATFORM</text>
+        <text x="370" y="448" fill="#2d3142" font-size="12" font-weight="600"
+              font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Observability &amp; Policy</text>
+        <text x="370" y="464" fill="#4f5d75" font-size="9"
+              font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">Prom · Loki · Kyverno</text>
+
+        <!-- Node 7: FinOps Reaper (backend) -->
+        <rect x="496" y="408" width="160" height="72" rx="6" fill="#f5f5f5"/>
+        <rect x="496" y="408" width="160" height="72" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <rect x="504" y="414" width="36" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
+        <text x="522" y="423" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace"
+              text-anchor="middle" letter-spacing="0.08em">CRON</text>
+        <text x="576" y="448" fill="#2d3142" font-size="12" font-weight="600"
+              font-family="'Geist', system-ui, sans-serif" text-anchor="middle">FinOps Reaper</text>
+        <text x="576" y="464" fill="#4f5d75" font-size="9"
+              font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">*/5m · TTL &gt;60m</text>
+
+        <!-- Node 8: Ephemeral Spokes (backend) -->
+        <rect x="736" y="248" width="168" height="72" rx="6" fill="#f5f5f5"/>
+        <rect x="736" y="248" width="168" height="72" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <rect x="744" y="254" width="28" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
+        <text x="758" y="263" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace"
+              text-anchor="middle" letter-spacing="0.08em">K8S</text>
+        <text x="820" y="288" fill="#2d3142" font-size="12" font-weight="600"
+              font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Ephemeral Spokes</text>
+        <text x="820" y="304" fill="#4f5d75" font-size="9"
+              font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">PSS Restricted · 4 tags</text>
+
+        <!-- Node 9: Multi-Cloud IaC (external) -->
+        <rect x="736" y="408" width="168" height="72" rx="6" fill="#f5f5f5"/>
+        <rect x="736" y="408" width="168" height="72" rx="6" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.30)" stroke-width="1"/>
+        <rect x="744" y="414" width="28" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.35)" stroke-width="0.8"/>
+        <text x="758" y="423" fill="#4f5d75" font-size="7" font-family="'Geist Mono', ui-monospace, monospace"
+              text-anchor="middle" letter-spacing="0.08em">IAC</text>
+        <text x="820" y="448" fill="#2d3142" font-size="12" font-weight="600"
+              font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Multi-Cloud IaC</text>
+        <text x="820" y="464" fill="#4f5d75" font-size="9"
+              font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">OpenTofu · Floci</text>
+
+        <!-- =================================================================
+             4. LEGEND (horizontal strip at bottom)
+             ================================================================= -->
+        <line x1="40" y1="544" x2="920" y2="544" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+        <text x="40" y="568" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace"
+              letter-spacing="0.14em">LEGEND</text>
+
+        <!-- Legend item 1: Focal / Primary path -->
+        <rect x="112" y="559" width="14" height="10" rx="2" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1.2"/>
+        <text x="134" y="568" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, monospace">FOCAL CONTROL PLANE</text>
+
+        <!-- Legend item 2: HTTP / OIDC -->
+        <line x1="276" y1="564" x2="300" y2="564" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+        <text x="308" y="568" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, monospace">HTTP / OIDC</text>
+
+        <!-- Legend item 3: GitOps flow -->
+        <line x1="400" y1="564" x2="424" y2="564" stroke="#bf4520" stroke-width="1.2" marker-end="url(#arrow-accent)"/>
+        <text x="432" y="568" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, monospace">GITOPS DELIVERY</text>
+
+        <!-- Legend item 4: Async / Lifecycle -->
+        <line x1="548" y1="564" x2="572" y2="564" stroke="#4f5d75" stroke-width="1" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+        <text x="580" y="568" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, monospace">LIFECYCLE / ASYNC</text>
+
+        <!-- Legend item 5: Security / IAM -->
+        <rect x="708" y="559" width="14" height="10" rx="2" fill="rgba(191,69,32,0.05)" stroke="rgba(191,69,32,0.50)" stroke-width="1" stroke-dasharray="3,2"/>
+        <text x="730" y="568" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, monospace">IAM BOUNDARY</text>
+      </svg>
+    </div>
+
+    <!-- Summary Cards (varied widths: 1.15fr 1fr 0.85fr) -->
+    <div class="cards">
+      <div class="card">
+        <p class="card-eyebrow">Self-Service &amp; GitOps</p>
+        <div class="card-header">
+          <span class="card-dot coral"></span>
+          <h3>Portal &amp; Reconciliation</h3>
+        </div>
+        <ul>
+          <li>Valinor Portal (single distroless Go binary) grants temporary OIDC access and writes <code>instances/kubernetes/*.json</code>.</li>
+          <li>Argo CD reconciles Hub waves (-3 to 0) and Spoke <code>ApplicationSet</code> workloads (Go API, Next.js frontend, Python worker).</li>
+          <li>Serverless G9 targets record manifests without local cluster reconciliation.</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <p class="card-eyebrow">Security &amp; FinOps</p>
+        <div class="card-header">
+          <span class="card-dot ink"></span>
+          <h3>Guardrails &amp; 60m TTL</h3>
+        </div>
+        <ul>
+          <li>Every workload enforces PSS Restricted, default-deny <code>NetworkPolicy</code>, HPA, and PDB via Kyverno and Trivy.</li>
+          <li>FinOps Reaper runs every 5 minutes, destroying only <code>Environment=ephemeral-demo</code> namespaces past 60:01.</li>
+          <li>Shutdown order: destroy infra, disable <code>demo-viewers</code> user in Keycloak, log <code>ttl_expired</code> to Loki.</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <p class="card-eyebrow">Foundation &amp; DR</p>
+        <div class="card-header">
+          <span class="card-dot link"></span>
+          <h3>Multi-Cloud &amp; Local</h3>
+        </div>
+        <ul>
+          <li>OpenTofu + Terragrunt DRY modules across AWS, GCP, Azure, and OCI, emulated locally with Floci and k3s.</li>
+          <li>Velero daily backups of Hub state (RPO 24h / RTO 2h) with Prometheus alerting.</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="footer">
+      <span>VALINOR IDP · HUB-AND-SPOKE GITOPS</span>
+      <span>DOCS/VALINOR-ARCHITECTURE.HTML</span>
+    </div>
+
+  </div>
+</body>
+</html>

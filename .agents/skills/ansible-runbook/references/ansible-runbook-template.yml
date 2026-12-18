@@ -1,0 +1,77 @@
+---
+# Template Padrão de Playbook Idempotente & Runbook Operacional
+# Objetivo: Garantir reprodutibilidade estrita e eliminar "Ações Órfãs em Terminal" (Pilar 3)
+# Uso: Adaptar este playbook sempre que comandos de configuração, correção ou hardening forem aplicados em hosts/VMs.
+
+- name: "[OP-ID] Descrição Clara e Idempotente da Mudança no Host"
+  hosts: all
+  become: true
+  gather_facts: true
+
+  vars:
+    # 1. Variáveis tipadas e centralizadas
+    change_reference: "CHG-00123" # Código ITIL / Ticket / Issue
+    target_service_name: "node-exporter"
+    config_file_path: "/etc/default/node-exporter"
+    config_owner: "root"
+    config_group: "root"
+    config_mode: "0640"
+    backup_before_change: true
+
+  tasks:
+    - name: "Validação prévia: Garantir que o sistema operacional suportado está presente"
+      ansible.builtin.assert:
+        that:
+          - ansible_os_family in ['Debian', 'RedHat']
+        fail_msg: "Este playbook foi testado apenas em distribuições Debian ou RedHat."
+
+    - name: "Gerenciamento de pacotes: Garantir instalação determinística"
+      ansible.builtin.package:
+        name:
+          - curl
+          - tar
+          - ufw # ou firewalld dependendo da distro
+        state: present
+
+    - name: "Configuração de diretórios com permissões restritivas (Least Privilege)"
+      ansible.builtin.file:
+        path: "/etc/custom-app"
+        state: directory
+        owner: "{{ config_owner }}"
+        group: "{{ config_group }}"
+        mode: "0750"
+
+    - name: "Aplicação de arquivo de configuração com backup automático e validação"
+      ansible.builtin.template:
+        src: "templates/service.conf.j2" # Ou use copy se for arquivo estático
+        dest: "{{ config_file_path }}"
+        owner: "{{ config_owner }}"
+        group: "{{ config_group }}"
+        mode: "{{ config_mode }}"
+        backup: "{{ backup_before_change }}"
+      notify:
+        - "Reiniciar servico gerenciado"
+
+    - name: "Garantir estado de execução e habilitação no boot (Systemd)"
+      ansible.builtin.systemd:
+        name: "{{ target_service_name }}"
+        state: started
+        enabled: true
+        daemon_reload: true
+
+    - name: "Verificação pós-aplicação (Smoke Test / Healthcheck local)"
+      ansible.builtin.uri:
+        url: "http://127.0.0.1:9100/metrics"
+        method: GET
+        status_code: 200
+        timeout: 5
+      register: health_check_result
+      retries: 3
+      delay: 5
+      until: health_check_result.status == 200
+
+  handlers:
+    - name: "Reiniciar servico gerenciado"
+      ansible.builtin.systemd:
+        name: "{{ target_service_name }}"
+        state: restarted

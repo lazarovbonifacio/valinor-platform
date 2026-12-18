@@ -1,0 +1,235 @@
+name: pss-restricted-test
+policies:
+  - ../pss-restricted.yaml
+resources:
+  - pod-fail.yaml
+  - pod-fail-second-container.yaml
+  - pod-fail-init-root.yaml
+  - pod-fail-seccomp-unconfined.yaml
+  - pod-pass.yaml
+results:
+  - policy: pss-restricted
+    rule: require-run-as-non-root
+    resource: bad-root-pod
+    kind: Pod
+    result: fail
+  - policy: pss-restricted
+    rule: require-run-as-non-root
+    resource: good-restricted-pod
+    kind: Pod
+    result: pass
+  - policy: pss-restricted
+    rule: require-seccomp-profile
+    resource: bad-root-pod
+    kind: Pod
+    result: fail
+  - policy: pss-restricted
+    rule: require-seccomp-profile
+    resource: good-restricted-pod
+    kind: Pod
+    result: pass
+  - policy: pss-restricted
+    rule: require-allow-privilege-escalation
+    resource: bad-root-pod
+    kind: Pod
+    result: fail
+  - policy: pss-restricted
+    rule: require-allow-privilege-escalation
+    resource: good-restricted-pod
+    kind: Pod
+    result: pass
+  - policy: pss-restricted
+    rule: require-drop-all-capabilities
+    resource: bad-root-pod
+    kind: Pod
+    result: fail
+  - policy: pss-restricted
+    rule: require-drop-all-capabilities
+    resource: good-restricted-pod
+    kind: Pod
+    result: pass
+  - policy: pss-restricted
+    rule: require-read-only-rootfs
+    resource: bad-root-pod
+    kind: Pod
+    result: fail
+  - policy: pss-restricted
+    rule: require-read-only-rootfs
+    resource: good-restricted-pod
+    kind: Pod
+    result: pass
+  - policy: pss-restricted
+    rule: require-run-as-non-root
+    resource: bad-second-container-pod
+    kind: Pod
+    result: pass
+  - policy: pss-restricted
+    rule: require-seccomp-profile
+    resource: bad-second-container-pod
+    kind: Pod
+    result: pass
+  - policy: pss-restricted
+    rule: require-allow-privilege-escalation
+    resource: bad-second-container-pod
+    kind: Pod
+    result: pass
+  - policy: pss-restricted
+    rule: require-drop-all-capabilities
+    resource: bad-second-container-pod
+    kind: Pod
+    result: pass
+  - policy: pss-restricted
+    rule: require-read-only-rootfs
+    resource: bad-second-container-pod
+    kind: Pod
+    result: fail
+  - policy: pss-restricted
+    rule: require-run-as-non-root
+    resource: bad-init-root-pod
+    kind: Pod
+    result: fail
+  - policy: pss-restricted
+    rule: require-seccomp-profile
+    resource: bad-init-root-pod
+    kind: Pod
+    result: pass
+  - policy: pss-restricted
+    rule: require-allow-privilege-escalation
+    resource: bad-init-root-pod
+    kind: Pod
+    result: pass
+  - policy: pss-restricted
+    rule: require-drop-all-capabilities
+    resource: bad-init-root-pod
+    kind: Pod
+    result: pass
+  - policy: pss-restricted
+    rule: require-read-only-rootfs
+    resource: bad-init-root-pod
+    kind: Pod
+    result: pass
+  - policy: pss-restricted
+    rule: require-run-as-non-root
+    resource: good-multi-init-pod
+    kind: Pod
+    result: pass
+  - policy: pss-restricted
+    rule: require-seccomp-profile
+    resource: good-multi-init-pod
+    kind: Pod
+    result: pass
+  - policy: pss-restricted
+    rule: require-allow-privilege-escalation
+    resource: good-multi-init-pod
+    kind: Pod
+    result: pass
+  - policy: pss-restricted
+    rule: require-drop-all-capabilities
+    resource: good-multi-init-pod
+    kind: Pod
+    result: pass
+  - policy: pss-restricted
+    rule: require-read-only-rootfs
+    resource: good-multi-init-pod
+    kind: Pod
+    result: pass
+  - policy: pss-restricted
+    rule: require-run-as-non-root
+    resource: system-excluded-pod
+    kind: Pod
+    result: skip
+  - policy: pss-restricted
+    rule: require-seccomp-profile
+    resource: system-excluded-pod
+    kind: Pod
+    result: skip
+  - policy: pss-restricted
+    rule: require-allow-privilege-escalation
+    resource: system-excluded-pod
+    kind: Pod
+    result: skip
+  - policy: pss-restricted
+    rule: require-drop-all-capabilities
+    resource: system-excluded-pod
+    kind: Pod
+    result: skip
+  - policy: pss-restricted
+    rule: require-read-only-rootfs
+    resource: system-excluded-pod
+    kind: Pod
+    result: skip
+  - policy: pss-restricted
+    rule: require-run-as-non-root
+    resource: bad-seccomp-container-pod
+    kind: Pod
+    result: pass
+  - policy: pss-restricted
+    rule: require-seccomp-profile
+    resource: bad-seccomp-container-pod
+    kind: Pod
+    result: fail
+  - policy: pss-restricted
+    rule: require-allow-privilege-escalation
+    resource: bad-seccomp-container-pod
+    kind: Pod
+    result: pass
+  - policy: pss-restricted
+    rule: require-drop-all-capabilities
+    resource: bad-seccomp-container-pod
+    kind: Pod
+    result: pass
+  - policy: pss-restricted
+    rule: require-read-only-rootfs
+    resource: bad-seccomp-container-pod
+    kind: Pod
+    result: pass
+  - policy: pss-restricted
+    rule: require-run-as-non-root
+    resource: bad-seccomp-init-pod
+    kind: Pod
+    result: pass
+  - policy: pss-restricted
+    rule: require-seccomp-profile
+    resource: bad-seccomp-init-pod
+    kind: Pod
+    result: fail
+  - policy: pss-restricted
+    rule: require-allow-privilege-escalation
+    resource: bad-seccomp-init-pod
+    kind: Pod
+    result: pass
+  - policy: pss-restricted
+    rule: require-drop-all-capabilities
+    resource: bad-seccomp-init-pod
+    kind: Pod
+    result: pass
+  - policy: pss-restricted
+    rule: require-read-only-rootfs
+    resource: bad-seccomp-init-pod
+    kind: Pod
+    result: pass
+  - policy: pss-restricted
+    rule: require-run-as-non-root
+    resource: keycloak-excluded-pod
+    kind: Pod
+    result: skip
+  - policy: pss-restricted
+    rule: require-seccomp-profile
+    resource: keycloak-excluded-pod
+    kind: Pod
+    result: skip
+  - policy: pss-restricted
+    rule: require-allow-privilege-escalation
+    resource: keycloak-excluded-pod
+    kind: Pod
+    result: skip
+  - policy: pss-restricted
+    rule: require-drop-all-capabilities
+    resource: keycloak-excluded-pod
+    kind: Pod
+    result: skip
+  - policy: pss-restricted
+    rule: require-read-only-rootfs
+    resource: keycloak-excluded-pod
+    kind: Pod
+    result: skip

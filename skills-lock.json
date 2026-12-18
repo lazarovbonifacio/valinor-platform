@@ -1,0 +1,17 @@
+{
+  "version": 2,
+  "skills": {
+    "superpowers-lab": {
+      "source": "../../../.agents/skills/superpowers-lab",
+      "sourceType": "local",
+      "computedHash": "630691e84cfc1079091c54ee8894e8ef796f25b5dd91e46ad302d7c8aa1a4904",
+      "installMode": "copy"
+    },
+    "using-superpowers": {
+      "source": "../../../.agents/skills/using-superpowers",
+      "sourceType": "local",
+      "computedHash": "ff0466b3148e057f2a5d6975675f5f63a916adee0c79ac3884eac6d68e75e928",
+      "installMode": "copy"
+    }
+  }
+}

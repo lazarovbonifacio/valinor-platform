@@ -1,0 +1,30 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: hub
+  namespace: argocd
+  labels:
+    app.kubernetes.io/part-of: valinor
+    app.kubernetes.io/component: gitops-projects
+  annotations:
+    argocd.argoproj.io/sync-wave: "-3"
+spec:
+  description: Valinor Hub cluster platform and control plane Applications
+  sourceRepos:
+    - https://github.com/valinor-platform/valinor.git
+    - https://argoproj.github.io/argo-helm
+    - https://grafana.github.io/helm-charts
+    - https://charts.bitnami.com/bitnami
+    - https://prometheus-community.github.io/helm-charts
+    - https://aquasecurity.github.io/helm-charts
+    - https://kyverno.github.io/kyverno/
+    - https://vmware-tanzu.github.io/helm-charts
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: "*"
+  clusterResourceWhitelist:
+    - group: "*"
+      kind: "*"
+  namespaceResourceWhitelist:
+    - group: "*"
+      kind: "*"

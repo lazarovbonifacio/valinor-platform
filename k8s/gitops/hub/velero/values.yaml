@@ -1,0 +1,91 @@
+# Velero Helm chart values adhering to PSS Restricted and zero plaintext secrets.
+# BackupStorageLocation references pre-provisioned Secret velero-s3-credentials (External Secrets / IRSA in cloud).
+deployNodeAgent: false
+cleanUpCRDs: false
+upgradeCRDs: true
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 65532
+  runAsGroup: 65532
+  fsGroup: 65532
+  seccompProfile:
+    type: RuntimeDefault
+
+containerSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 65532
+  runAsGroup: 65532
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop:
+      - ALL
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+
+upgradeJobResources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    cpu: 200m
+    memory: 128Mi
+
+initContainers:
+  - name: velero-plugin-for-aws
+    image: docker.io/velero/velero-plugin-for-aws:v1.13.1
+    imagePullPolicy: IfNotPresent
+    securityContext:
+      runAsNonRoot: true
+      runAsUser: 65532
+      runAsGroup: 65532
+      allowPrivilegeEscalation: false
+      readOnlyRootFilesystem: true
+      capabilities:
+        drop:
+          - ALL
+    resources:
+      requests:
+        cpu: 25m
+        memory: 32Mi
+      limits:
+        cpu: 100m
+        memory: 64Mi
+    volumeMounts:
+      - mountPath: /target
+        name: plugins
+
+credentials:
+  useSecret: true
+  existingSecret: velero-s3-credentials
+
+backupsEnabled: true
+snapshotsEnabled: true
+
+configuration:
+  backupStorageLocation:
+    - name: default
+      provider: aws
+      bucket: valinor-velero-backups
+      default: true
+      accessMode: ReadWrite
+      credential:
+        name: velero-s3-credentials
+        key: cloud
+      config:
+        region: us-east-1
+        s3ForcePathStyle: "true"
+        # shortcut: endpoint S3 local do Floci; em produção remover s3Url/s3ForcePathStyle e usar Secret via External Secrets/IRSA
+        s3Url: http://host.docker.internal:4566
+  volumeSnapshotLocation:
+    - name: default
+      provider: aws
+      config:
+        region: us-east-1

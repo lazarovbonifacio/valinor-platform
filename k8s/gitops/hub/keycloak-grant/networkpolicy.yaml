@@ -1,0 +1,56 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny
+  namespace: valinor-identity
+  labels:
+    app.kubernetes.io/part-of: valinor
+    app.kubernetes.io/component: identity-access
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+    - Egress
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: valinor-keycloak-grant
+  namespace: valinor-identity
+  labels:
+    app.kubernetes.io/name: valinor-keycloak-grant
+    app.kubernetes.io/part-of: valinor
+    app.kubernetes.io/component: identity-access
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: valinor-keycloak-grant
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: portal
+      ports:
+        - protocol: TCP
+          port: 8080
+  egress:
+    - to:
+        - namespaceSelector: {}
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: keycloak
+      ports:
+        - protocol: TCP
+          port: 8080

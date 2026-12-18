@@ -1,0 +1,81 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: valinor-reaper
+  namespace: valinor-system
+  labels:
+    app.kubernetes.io/part-of: valinor
+    app.kubernetes.io/name: valinor-reaper
+    app.kubernetes.io/component: finops-reaper
+spec:
+  schedule: "*/5 * * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    metadata:
+      labels:
+        app.kubernetes.io/part-of: valinor
+        app.kubernetes.io/name: valinor-reaper
+        app.kubernetes.io/component: finops-reaper
+    spec:
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/part-of: valinor
+            app.kubernetes.io/name: valinor-reaper
+            app.kubernetes.io/component: finops-reaper
+        spec:
+          restartPolicy: OnFailure
+          serviceAccountName: valinor-reaper
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+            runAsGroup: 10001
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: reaper
+              image: ghcr.io/valinor-platform/reaper:0.1.0
+              imagePullPolicy: IfNotPresent
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop:
+                    - ALL
+              env:
+                - name: KUBERNETES_ENABLED
+                  value: "true"
+                - name: KEYCLOAK_URL
+                  value: "http://valinor-keycloak.keycloak.svc:8080"
+                - name: KEYCLOAK_REALM
+                  value: "valinor"
+                - name: KEYCLOAK_CLIENT_ID
+                  value: "valinor-grant"
+                - name: KEYCLOAK_CLIENT_SECRET
+                  valueFrom:
+                    secretKeyRef:
+                      name: valinor-grant-client
+                      key: client-secret
+                - name: LOKI_URL
+                  value: "http://valinor-loki.monitoring.svc:3100"
+                - name: LOG_LEVEL
+                  value: "INFO"
+                - name: PYTHONDONTWRITEBYTECODE
+                  value: "1"
+                - name: PYTHONUNBUFFERED
+                  value: "1"
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 64Mi
+                limits:
+                  cpu: 200m
+                  memory: 128Mi
+              volumeMounts:
+                - name: tmp-volume
+                  mountPath: /tmp
+          volumes:
+            - name: tmp-volume
+              emptyDir: {}

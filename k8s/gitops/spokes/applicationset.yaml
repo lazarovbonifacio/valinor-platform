@@ -1,0 +1,141 @@
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: valinor-spoke-apps
+  namespace: argocd
+  labels:
+    app.kubernetes.io/part-of: valinor
+    app.kubernetes.io/component: spoke-apps
+spec:
+  generators:
+    - git:
+        repoURL: https://github.com/valinor-platform/valinor.git
+        revision: HEAD
+        files:
+          - path: "k8s/gitops/spokes/instances/kubernetes/*.json"
+  template:
+    metadata:
+      name: '{{id}}'
+      labels:
+        app.kubernetes.io/part-of: valinor
+        app.kubernetes.io/component: spoke-app
+        app: '{{app}}'
+        environment: '{{environment}}'
+      finalizers:
+        - resources-finalizer.argocd.argoproj.io
+    spec:
+      project: spokes
+      source:
+        repoURL: https://github.com/valinor-platform/valinor.git
+        targetRevision: HEAD
+        path: 'k8s/gitops/apps/{{app}}'
+      destination:
+        name: valinor-spoke-local
+        namespace: 'ephemeral-{{id}}'
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+        syncOptions:
+          - CreateNamespace=true
+        managedNamespaceMetadata:
+          labels:
+            Environment: '{{environment}}'
+            app.kubernetes.io/part-of: valinor
+            pod-security.kubernetes.io/enforce: restricted
+            pod-security.kubernetes.io/enforce-version: latest
+            pod-security.kubernetes.io/audit: restricted
+            pod-security.kubernetes.io/audit-version: latest
+            pod-security.kubernetes.io/warn: restricted
+            pod-security.kubernetes.io/warn-version: latest
+          annotations:
+            OwnerEmail: '{{ownerEmail}}'
+            CreatedAt: '{{createdAt}}'
+            TTLMinutes: '{{ttlMinutes}}'
+            Provider: '{{provider}}'
+            Compute: '{{compute}}'
+            App: '{{app}}'
+---
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: valinor-spoke-baseline
+  namespace: argocd
+  labels:
+    app.kubernetes.io/part-of: valinor
+    app.kubernetes.io/component: spoke-baseline
+spec:
+  generators:
+    - clusters:
+        selector:
+          matchLabels:
+            valinor.io/role: spoke
+  template:
+    metadata:
+      name: '{{name}}-baseline'
+      labels:
+        app.kubernetes.io/part-of: valinor
+        app.kubernetes.io/component: spoke-baseline
+        valinor.io/role: spoke
+      finalizers:
+        - resources-finalizer.argocd.argoproj.io
+    spec:
+      project: spokes
+      source:
+        repoURL: https://github.com/valinor-platform/valinor.git
+        targetRevision: HEAD
+        path: k8s/gitops/spokes/spoke-template
+      destination:
+        name: '{{name}}'
+        namespace: valinor-apps
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+        syncOptions:
+          - CreateNamespace=true
+---
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: valinor-spoke-trivy-operator
+  namespace: argocd
+  labels:
+    app.kubernetes.io/part-of: valinor
+    app.kubernetes.io/component: spoke-trivy-operator
+spec:
+  generators:
+    - clusters:
+        selector:
+          matchLabels:
+            valinor.io/role: spoke
+  template:
+    metadata:
+      name: '{{name}}-trivy-operator'
+      labels:
+        app.kubernetes.io/part-of: valinor
+        app.kubernetes.io/component: security-compliance
+        valinor.io/role: spoke
+      finalizers:
+        - resources-finalizer.argocd.argoproj.io
+    spec:
+      project: spokes
+      sources:
+        - repoURL: https://aquasecurity.github.io/helm-charts
+          chart: trivy-operator
+          targetRevision: 0.39.0
+          helm:
+            valueFiles:
+              - $values/k8s/gitops/hub/trivy-operator/values.yaml
+        - repoURL: https://github.com/valinor-platform/valinor.git
+          targetRevision: HEAD
+          ref: values
+      destination:
+        name: '{{name}}'
+        namespace: trivy-system
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+        syncOptions:
+          - CreateNamespace=true

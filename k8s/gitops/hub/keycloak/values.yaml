@@ -1,0 +1,83 @@
+# Keycloak values adhering to PSS Restricted and zero plaintext secrets
+production: false
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 1001
+  runAsGroup: 1001
+  fsGroup: 1001
+  seccompProfile:
+    type: RuntimeDefault
+
+containerSecurityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: false
+  capabilities:
+    drop:
+      - ALL
+
+auth:
+  adminUser: admin
+  existingSecret: keycloak-admin-secret
+  passwordSecretKey: admin-password
+
+service:
+  ports:
+    http: 8080
+
+extraStartupArgs: "--import-realm"
+
+extraEnvVars:
+  - name: JAVA_TOOL_OPTIONS
+    value: "-Dkeycloak.migration.replace-placeholders=true"
+  - name: KEYCLOAK_GRANT_CLIENT_SECRET
+    valueFrom:
+      secretKeyRef:
+        name: valinor-grant-client
+        key: client-secret
+  - name: KEYCLOAK_ARGOCD_CLIENT_SECRET
+    valueFrom:
+      secretKeyRef:
+        name: keycloak-argocd-client
+        key: client-secret
+  - name: KEYCLOAK_GRAFANA_CLIENT_SECRET
+    valueFrom:
+      secretKeyRef:
+        name: keycloak-grafana-client
+        key: client-secret
+
+extraVolumeMounts:
+  - name: realm-config
+    mountPath: /opt/bitnami/keycloak/data/import/realm-valinor.json
+    subPath: realm-valinor.json
+    readOnly: true
+
+extraVolumes:
+  - name: realm-config
+    configMap:
+      name: keycloak-realm-valinor
+
+postgresql:
+  enabled: true
+  auth:
+    existingSecret: keycloak-db-secret
+    secretKeys:
+      adminPasswordKey: postgres-password
+      userPasswordKey: password
+  primary:
+    podSecurityContext:
+      runAsNonRoot: true
+      runAsUser: 1001
+      runAsGroup: 1001
+      fsGroup: 1001
+      seccompProfile:
+        type: RuntimeDefault
+    containerSecurityContext:
+      allowPrivilegeEscalation: false
+      readOnlyRootFilesystem: false
+      capabilities:
+        drop:
+          - ALL
+    persistence:
+      enabled: true
+      size: 5Gi

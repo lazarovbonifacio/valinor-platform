@@ -1,0 +1,32 @@
+.terragrunt-cache/
+.terraform/
+*.tfstate*
+infra/test/floci/persistence/
+k8s/charts/*/charts/
+__pycache__/
+.pytest_cache/
+.venv/
+.kube/
+*.pem
+*.key
+node_modules/
+dist/
+.next/
+target/
+coverage/
+bin/
+*.exe
+*.egg-info/
+
+# Local OpenTofu lockfiles generated in infra/live by terragrunt init/validate
+infra/live/**/.terraform.lock.hcl
+
+# Personal IDE / OpenIdea study workspace
+.openidea/
+MISSION.md
+NOTES.md
+RESOURCES.md
+assets/
+learning-records/
+lessons/
+reference/

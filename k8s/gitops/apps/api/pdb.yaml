@@ -1,0 +1,14 @@
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: valinor-api
+  labels:
+    app.kubernetes.io/name: valinor-api
+    app.kubernetes.io/instance: valinor-api
+    app.kubernetes.io/part-of: valinor
+    app.kubernetes.io/component: api
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: valinor-api
